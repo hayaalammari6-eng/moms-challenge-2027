@@ -1,0 +1,245 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#581b34">
+<title>تحدي الأمهات | 2027</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top,#873b58,#32101f);
+  color: #eee9ec;
+  font-family: Arial,sans-serif;
+  text-align: center;
+  padding: 25px;
+}
+main {
+  max-width: 650px;
+  margin: auto;
+  padding: 30px;
+  background: #581b34;
+  border: 1px solid #bbaab4;
+  border-radius: 25px;
+}
+.year {
+  font: 75px Georgia,serif;
+  color: #d6d2d5;
+  margin: 15px;
+}
+button {
+  width: 100%;
+  padding: 16px;
+  margin: 7px 0;
+  border: none;
+  border-radius: 12px;
+  background: #d6d2d5;
+  color: #581b34;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:disabled { opacity: .4; }
+.question {
+  font-size: clamp(32px,7vw,60px);
+  padding: 30px 5px;
+  overflow-wrap: anywhere;
+}
+.answer {
+  background: #d6d2d5;
+  color: #581b34;
+  padding: 22px;
+  border-radius: 15px;
+  font-size: 23px;
+}
+.timer {
+  font-size: 45px;
+  font-weight: bold;
+  margin: 20px;
+}
+.stats {
+  display: flex;
+  justify-content: space-between;
+  padding: 15px;
+  background: #ffffff12;
+  border-radius: 12px;
+}
+.progress {
+  height: 7px;
+  background: #ffffff25;
+  border-radius: 10px;
+  margin: 20px 0;
+  overflow: hidden;
+}
+#bar {
+  height: 100%;
+  background: #d6d2d5;
+  transition: width .4s;
+}
+.buttons { display: flex; gap: 10px; }
+.small { font-size: 13px; opacity: .8; }
+[hidden] { display: none !important; }
+.confetti {
+  position: fixed;
+  top: -20px;
+  width: 8px;
+  height: 15px;
+  pointer-events: none;
+  animation: fall 3s linear forwards;
+}
+@keyframes fall {
+  to { transform: translateY(110vh) rotate(720deg); }
+}
+</style>
+</head>
+<body>
+<main>
+<p>✦ HAPPY NEW YEAR ✦</p>
+<div class="year">2027</div>
+<p class="small">FAMILY GAME NIGHT</p>
+<h1>تحدي الأمهات 👑</h1>
+<p>تعرفون لغة جيلنا؟</p>
+
+<section id="intro">
+<p>٩ أسئلة من عالم الجيل اليديد</p>
+<p>٢٠ ثانية لكل سؤال</p>
+<p>أي أم تجاوب صح، تنحسب نقطة للجميع!</p>
+<button onclick="start()">ابدأ التحدي ✦</button>
+</section>
+
+<section id="game" hidden>
+<div class="stats">
+<span id="number"></span>
+<span id="score"></span>
+</div>
+<div class="progress"><div id="bar"></div></div>
+<p>شنو يعني؟</p>
+<div id="question" class="question"></div>
+<div id="timer" class="timer">20</div>
+<button id="reveal" onclick="reveal()">كشف الإجابة</button>
+<div id="answer" class="answer" hidden></div>
+<div id="judging" class="buttons" hidden>
+<button onclick="judge(true)">صح ✓</button>
+<button onclick="judge(false)">غلط ✕</button>
+</div>
+</section>
+
+<section id="result" hidden>
+<h2>انتهى التحدي!</h2>
+<div id="finalScore" class="year"></div>
+<h2 id="rank"></h2>
+<p id="message"></p>
+<button onclick="start()">إعادة التحدي</button>
+</section>
+
+<p class="small">✦ New Year • New Memories ✦</p>
+</main>
+
+<script>
+const questions = [
+  ["POV", "وجهة نظر أو منظور الشخص"],
+  ["Delulu", "شخص عايش في أوهامه"],
+  ["Ghosting", "شخص يختفي فجأة ويقطع التواصل"],
+  ["Cooked", "خلاص تورط أو وضعه صعب"],
+  ["Pick Me", "شخص يحاول يلفت الانتباه على حساب غيره"],
+  ["بودنقء", "ترند طريقة نطق كلمة بودينغ"],
+  ["Spill the tea", "قولي السالفة أو طلعي الفضايح"],
+  ["Body is tea", "مدح لجمال الجسم والقوام"],
+  ["Stalker", "شخص يراقب ويتابع أخبار شخص ثاني بشكل مفرط"]
+];
+
+const $ = id => document.getElementById(id);
+let index = 0;
+let score = 0;
+let time = 20;
+let interval;
+let revealed = false;
+
+function start() {
+  clearInterval(interval);
+  index = 0;
+  score = 0;
+  $("intro").hidden = true;
+  $("result").hidden = true;
+  $("game").hidden = false;
+  showQuestion();
+}
+
+function showQuestion() {
+  clearInterval(interval);
+  revealed = false;
+  time = 20;
+  $("number").textContent = "السؤال " + (index+1) + " / 9";
+  $("score").textContent = "النقاط: " + score;
+  $("bar").style.width = ((index+1)/9*100) + "%";
+  $("question").textContent = questions[index][0];
+  $("answer").textContent = questions[index][1];
+  $("answer").hidden = true;
+  $("judging").hidden = true;
+  $("reveal").hidden = false;
+  $("timer").textContent = time;
+  interval = setInterval(() => {
+    time--;
+    $("timer").textContent = time;
+    if (time <= 0) {
+      clearInterval(interval);
+      $("timer").textContent = "انتهى الوقت!";
+    }
+  },1000);
+}
+
+function reveal() {
+  clearInterval(interval);
+  revealed = true;
+  $("answer").hidden = false;
+  $("reveal").hidden = true;
+  $("judging").hidden = false;
+}
+
+function judge(correct) {
+  if (!revealed) return;
+  revealed = false;
+  if (correct) {
+    score++;
+    celebrate(25);
+  }
+  index++;
+  if (index >= questions.length) finish();
+  else showQuestion();
+}
+
+function finish() {
+  clearInterval(interval);
+  $("game").hidden = true;
+  $("result").hidden = false;
+  $("finalScore").textContent = score + "/9";
+  if (score >= 8) {
+    $("rank").textContent = "أمهات Gen Z 👑";
+    $("message").textContent = "ما شاء الله عليكم، تعرفون كل الترندات!";
+  } else if (score >= 5) {
+    $("rank").textContent = "أمهات مواكبات للترندات";
+    $("message").textContent = "باقي لكم شوي وتصيرون من جيلنا!";
+  } else {
+    $("rank").textContent = "أمهات الزمن الجميل";
+    $("message").textContent = "تحتاجون دورة تيك توك مكثفة 😂";
+  }
+  celebrate(100);
+}
+
+function celebrate(amount) {
+  for (let i=0;i<amount;i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = Math.random()*100 + "vw";
+    c.style.background = ["#ddd","#aaa","#a85c79","#fff"][i%4];
+    c.style.animationDelay = Math.random()*.5 + "s";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(),4000);
+  }
+}
+</script>
+</body>
+</html>
